@@ -25,6 +25,7 @@
     const btn = box.querySelector('[data-resumir]'), status = box.querySelector('.pdf-status');
     const st = (t) => { status.hidden = false; status.classList.remove('erro'); status.textContent = t; };
     btn.disabled = true;
+    App.desfazer.guardar(`resumo dos PDFs de ${secao === 'atos' ? 'Atos e Decretos' : 'Expedientes'}`);
     try {
       const r = await IA.resumirDocumentos({ chave: App.cfg.ia.chave, modelo: App.cfg.ia.modelo || 'gemini-flash-latest', arquivos: pdfs[secao], secao, contexto: { loja: App.cfg.loja }, onStatus: st });
       let texto = String(r.texto || (r.itens || []).join('; ')).trim();
@@ -40,8 +41,9 @@
       App.salvar(true); App.form.preencher();
       st(`Pronto: ${pdfs[secao].length} documento(s) resumido(s).` + (r.observacoes ? ` Conferir: ${r.observacoes}` : ''));
       pdfs[secao] = []; desenhar(secao);
-      toast('Resumo inserido na ata. Revise o texto.');
+      App.desfazer.oferecer('Resumo inserido na ata. Revise o texto.');
     } catch (e) {
+      App.desfazer.descartarUltima();
       status.hidden = false; status.classList.add('erro'); status.textContent = 'Erro: ' + e.message; console.error(e);
     } finally { btn.disabled = false; }
   }

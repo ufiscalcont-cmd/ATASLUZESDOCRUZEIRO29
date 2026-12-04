@@ -28,6 +28,7 @@
     documento: { fonte: 'Cambria', tamanho: 12, timbre: 'nenhum', paragrafoUnico: true },
     ia: { chave: '', modelo: 'gemini-flash-latest' },
     drive: { clientId: '', salvarDocumentos: true, salvarConfig: true, salvarChave: false },
+    quadro: [], // [{ id, nome, cargo, grau }]
   };
 
   function hojeISO() {
@@ -63,6 +64,10 @@
       dataLavratura: hojeISO(),
       sinteseManual: '',
       observacoesIA: '',
+      transcricao: '',      // notas do que a IA ouviu (ou a transcrição colada)
+      presentes: [],        // ids dos irmãos do quadro marcados na lista de presença
+      balaustreAuto: true,  // data do balaústre segue a última sessão do grau até o usuário mexer
+      driveModificado: '',  // data da versão do Drive que este aparelho conhece (detecta conflito)
     };
   }
 
@@ -222,6 +227,15 @@
     out.ia.modelo = /^[A-Za-z0-9._-]{1,80}$/.test(out.ia.modelo) ? out.ia.modelo : 'gemini-flash-latest';
     out.ia.chave = out.ia.chave.trim().slice(0, 200);
     out.drive.clientId = /^[A-Za-z0-9._-]{1,200}$/.test(out.drive.clientId.trim()) ? out.drive.clientId.trim() : '';
+    const quadro = Array.isArray(objeto({ q: objeto(c).quadro }).q) ? objeto(c).quadro : [];
+    const vistos = new Set();
+    out.quadro = quadro.slice(0, 400).map((i, n) => {
+      const o = objeto(i);
+      let id = idSeguro(o.id) || `ir_${n}_${Math.random().toString(36).slice(2, 7)}`;
+      while (vistos.has(id)) id += 'x';
+      vistos.add(id);
+      return { id, nome: txt(o.nome, 120).trim(), cargo: txt(o.cargo, 40).trim(), grau: umDe(o.grau, Object.keys(GRAUS), 'MESTRE') };
+    }).filter((i) => i.nome);
     return out;
   }
 
@@ -244,6 +258,10 @@
     ['sul', 'norte', 'oriente'].forEach((k) => { out.palavra[k] = txt(objeto(v.palavra)[k]); });
     out.balaustre.texto = txt(objeto(v.balaustre).texto);
     out.pdfResumido = { atos: bool(objeto(v.pdfResumido).atos), expedientes: bool(objeto(v.pdfResumido).expedientes) };
+    out.transcricao = txt(v.transcricao, 150000);
+    out.presentes = Array.isArray(v.presentes) ? [...new Set(v.presentes.map(idSeguro).filter(Boolean))].slice(0, 400) : [];
+    out.balaustreAuto = 'balaustreAuto' in v ? bool(v.balaustreAuto) : !out.balaustre.data;
+    out.driveModificado = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(v.driveModificado || '')) ? String(v.driveModificado) : '';
     const drive = String(v.driveId || '');
     if (/^[A-Za-z0-9_-]{10,200}$/.test(drive)) out.driveId = drive;
     out.criadoEm = txt(v.criadoEm || base.criadoEm, 40);

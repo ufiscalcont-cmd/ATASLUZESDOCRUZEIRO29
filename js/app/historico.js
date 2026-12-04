@@ -105,6 +105,7 @@
       App.salvar(true);
       const base = App.atas.find((a) => a.id === b.dataset.duplicar);
       App.trocarAta(App.sessao.duplicar(base));
+      App.sessao.sugerirBalaustre(); App.previa.atualizar();
       $('#dlg-historico').close(); toast('Cópia criada com os mesmos oficiais e tipo de sessão.');
     } else if (b.dataset.excluir) {
       if (!confirm('Excluir esta ata definitivamente deste aparelho?')) return;

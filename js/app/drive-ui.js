@@ -8,15 +8,50 @@
   // Enfileira as gravações no Drive para não criar arquivos duplicados
   function enfileirar(tarefa) { fila = fila.then(tarefa, tarefa); return fila; }
 
+  // Antes de sobrescrever, confere se outra pessoa/aparelho mudou a ata no Drive depois que ela foi aberta aqui
+  async function conferirConflito(copia) {
+    if (!copia.driveId || !copia.driveModificado) return 'ok';
+    let meta;
+    try { meta = await Drive.metadados(copia.driveId); } catch (_) { return 'ok'; } // apagada ou sem acesso: salva normalmente
+    if (meta.trashed || !meta.modifiedTime || Date.parse(meta.modifiedTime) <= Date.parse(copia.driveModificado) + 1000) return 'ok';
+    const quando = new Date(meta.modifiedTime).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const manter = confirm(`Atenção: a ata "${Ata.montar(copia, App.cfg).nomeArquivo}" foi alterada no Google Drive em ${quando}, por outro aparelho, depois que você a abriu aqui.\n\n`
+      + 'OK = SUBSTITUIR a versão do Drive pela deste aparelho\n'
+      + 'Cancelar = GUARDAR AS DUAS (esta vira uma cópia separada no Histórico)');
+    return manter ? 'substituir' : 'copiar';
+  }
+
+  function registrarSalvo(id, driveId, modificado) {
+    for (const x of [App.atas.find((y) => y.id === id), App.ata.id === id ? App.ata : null]) {
+      if (x) { x.driveId = driveId; x.driveModificado = modificado || ''; }
+    }
+    App.gravarAtas();
+  }
+
   function salvarNoDrive(a, silencioso = true) {
     const copia = structuredClone(a);
     return enfileirar(async () => {
       status('Salvando no Drive…');
       try {
+        const decisao = await conferirConflito(copia);
+        if (decisao === 'copiar') {
+          const n = Ata.novaAta(App.cfg);
+          const separada = Ata.normalizarAta({ ...copia, id: n.id, driveId: '', driveModificado: '', status: 'rascunho' }, App.cfg);
+          separada.tipo = copia.tipo;
+          App.atas.unshift(separada); App.gravarAtas();
+          const r2 = await Drive.salvarAta(separada, Ata.montar(separada, App.cfg).nomeArquivo + ' (cópia deste aparelho)');
+          registrarSalvo(separada.id, r2.id, r2.modifiedTime);
+          // a ata aberta volta a ser a do Drive
+          if (App.ata.id === copia.id) {
+            App.ata = Ata.normalizarAta(await Drive.abrirAta(copia.driveId), App.cfg);
+            App.salvarLocal(); App.form.preencher();
+          }
+          status(`☁ Guardadas as duas versões às ${horaAgora()}`, 'ok');
+          toast('As duas versões foram guardadas. A sua virou uma cópia separada no Histórico.');
+          return;
+        }
         const r = await Drive.salvarAta(copia, Ata.montar(copia, App.cfg).nomeArquivo);
-        const alvo = App.atas.find((x) => x.id === copia.id);
-        if (alvo) { alvo.driveId = r.id; App.gravarAtas(); }
-        if (App.ata.id === copia.id) App.ata.driveId = r.id;
+        registrarSalvo(copia.id, r.id, r.modifiedTime);
         status(`☁ Salvo no Drive às ${horaAgora()}`, 'ok');
         if (!silencioso) toast('Ata salva no Google Drive.');
       } catch (e) {

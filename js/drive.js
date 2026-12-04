@@ -173,8 +173,15 @@
     const r = await api(`${API}/files/${id}?alt=media`);
     if (Number(r.headers.get('content-length') || 0) > 20 * 1024 * 1024) throw new Error('Arquivo de ata grande demais.');
     const a = await r.json();
+    const meta = await metadados(id);
     a.driveId = id;
+    a.driveModificado = meta.modifiedTime || '';
     return a;
+  }
+
+  async function metadados(id) {
+    exigirId(id);
+    return (await api(`${API}/files/${id}?fields=id,name,modifiedTime,trashed`)).json();
   }
 
   async function lixeira(id) {
@@ -203,6 +210,6 @@
 
   global.Drive = {
     configurar, garantirToken, sair, estado, aoMudar: (f) => ouvintes.push(f),
-    salvarAta, listarAtas, abrirAta, lixeira, salvarDocumento, salvarConfig, lerConfig, linkPasta,
+    salvarAta, listarAtas, abrirAta, metadados, lixeira, salvarDocumento, salvarConfig, lerConfig, linkPasta,
   };
 })(window);

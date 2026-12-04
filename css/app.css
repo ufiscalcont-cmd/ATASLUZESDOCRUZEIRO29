@@ -220,3 +220,72 @@ label.chk.alto { margin-top: 24px; }
   .card { padding: 16px; }
   .card-cab h2 { font-size: 19px; }
 }
+
+/* Aviso de nova versão e toast com ação */
+.aviso-versao { position: sticky; top: 0; z-index: 30; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 16px; background: var(--ouro); color: #1b2468; font-weight: 600; font-size: 13.5px; }
+.aviso-versao .btn { background: #1b2468; color: #fff; border-color: #1b2468; }
+.dialogo footer { gap: 12px; }
+.versao-app { margin-right: auto; color: var(--suave); font-size: 11.5px; }
+.toast.com-acao { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+.toast-acao { background: #fff; color: var(--azul); border: 0; border-radius: 6px; padding: 5px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; }
+
+/* Recuperar gravação, desfazer, notas */
+.aviso-recuperar { background: #fff4e5; border: 1px solid #f0c98a; border-radius: 10px; padding: 10px 14px; margin: 4px 0 12px; }
+.aviso-recuperar p { margin: 0 0 8px; font-size: 13.5px; color: #6b4a0f; font-weight: 500; }
+.btn.desfazer { margin-top: 10px; color: var(--azul-2); border-color: var(--azul-2); }
+.notas-sessao { margin-top: 12px; }
+.notas-sessao textarea { font-size: 13px; }
+
+/* Botão "✦ IA" nos rótulos */
+label { position: relative; }
+.mini-ia { position: absolute; right: 0; top: -2px; border: 1px solid #d8cba3; background: #fbf7ea; color: #8a6a1c; border-radius: 99px;
+  font: 600 11.5px Inter, sans-serif; padding: 2px 9px; cursor: pointer; }
+.mini-ia:hover { background: var(--ouro); color: #fff; border-color: var(--ouro); }
+.sugestoes { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+.chip { border: 1px solid #d0d5dd; background: #fff; border-radius: 99px; padding: 5px 11px; font: 500 12.5px Inter, sans-serif; cursor: pointer; color: var(--azul); }
+.chip:hover { border-color: var(--azul-2); background: #eef0f8; }
+.dialogo.pequeno { width: min(560px, 94vw); }
+.dica-campo { color: var(--verde); font-weight: 500; font-size: 11.5px; }
+
+/* Lista de presença */
+.presenca-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.presenca-cab .dica { margin: 0; }
+.presenca-botoes { margin-left: auto; display: flex; gap: 6px; }
+.presenca { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 12px; max-height: 260px; overflow: auto;
+  border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; background: #fafbfd; }
+.presenca .presente { margin: 0; padding: 4px 0; font-weight: 400; font-size: 13px; }
+.presenca .presente small { color: var(--ouro); font-weight: 600; margin-left: 4px; }
+.link { border: 0; background: none; color: var(--azul-2); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+
+/* Quadro em Configurações */
+.tabela-quadro { max-height: 300px; overflow: auto; border: 1px solid var(--linha); border-radius: 8px; margin-bottom: 8px; }
+.tabela-quadro table { width: 100%; border-collapse: collapse; }
+.tabela-quadro th { text-align: left; font-size: 12px; color: var(--suave); padding: 6px 8px; background: #f6f7fa; position: sticky; top: 0; }
+.tabela-quadro td { padding: 4px 6px; border-top: 1px solid var(--linha); }
+.tabela-quadro td input, .tabela-quadro td select { padding: 6px 8px; font-size: 13px; }
+.tabela-quadro td:nth-child(1) { width: 52%; }
+.vazio-quadro { color: var(--suave); text-align: center; padding: 14px !important; }
+
+/* Histórico: botão do livro */
+.hist-topo { display: flex; justify-content: flex-end; margin: -2px 0 10px; }
+
+/* Prévia em páginas A4 */
+.previa-paginas { color: var(--suave); font-weight: 500; font-size: 12px; margin-left: 6px; }
+.paginas { display: flex; flex-direction: column; gap: 18px; padding-bottom: 8px; }
+.pagina { position: relative; width: 100%; background: #fff; box-shadow: 0 2px 16px rgba(20, 27, 82, .14); border-radius: 2px; overflow: hidden; flex: none; }
+.pg-timbre { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.pg-cab { position: absolute; text-align: center; font-family: var(--fonte-doc); font-weight: 700; font-size: var(--fs-cab); line-height: 1.2; }
+.pg-cab p { margin: 0; }
+.pg-corpo { position: absolute; overflow: hidden; font-family: var(--fonte-doc); font-size: var(--fs); line-height: 1.72; }
+.pagina .folha-texto p { margin: 0 0 .83em; }
+.pagina .j { text-align: justify; }
+.pagina .j.continua { text-align-last: justify; margin-bottom: 0; }
+.pv-titulo { text-align: center; font-weight: 700; margin: 0 0 1em !important; }
+.pv-titulo.primeiro { margin-top: 1em !important; }
+.pv-rotulo { font-weight: 700; }
+.pv-ata { text-align: center; font-weight: 700; margin: 1em 0 1em !important; }
+.pagina .ata-assin { margin-top: 2.6em; }
+.pagina .ata-assin > div { margin-bottom: 2.2em; }
+.pg-num { position: absolute; font-family: var(--fonte-doc); font-size: calc(var(--fs) * .75); color: #555; }
+.paginas .vazio { color: #c0392b; }

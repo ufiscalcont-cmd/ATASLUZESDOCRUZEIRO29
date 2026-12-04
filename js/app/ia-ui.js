@@ -80,7 +80,8 @@
 
   function contexto() {
     const a = App.ata;
-    return { loja: App.cfg.loja, data: a.data, grau: a.grau, tipo: a.tipo, oficiais: a.oficiais, instrucoes: $('#txt-instrucoes').value.trim() };
+    return { loja: App.cfg.loja, data: a.data, grau: a.grau, tipo: a.tipo, oficiais: a.oficiais, instrucoes: $('#txt-instrucoes').value.trim(),
+      quadro: App.cfg.quadro.map((i) => (i.cargo ? `${i.nome} (${i.cargo})` : i.nome)) };
   }
 
   async function gerar() {
@@ -93,14 +94,18 @@
     if (temConteudo && !confirm('A IA vai substituir os textos já preenchidos nas seções. Continuar?')) return;
 
     const btn = $('#btn-gerar-ia'); btn.disabled = true;
+    App.desfazer.guardar('ata gerada pela IA');
     try {
       const r = await IA.gerarAta({ chave: App.cfg.ia.chave, modelo: App.cfg.ia.modelo || 'gemini-flash-latest', audio, transcricao, contexto: contexto(), onStatus: progresso });
       aplicarResultado(r);
+      App.ata.transcricao = String(r.transcricao || transcricao || '').slice(0, 150000);
       if (App.ata.status !== 'final') App.ata.numero = App.ata.numero || App.proximoNumero(App.ata.grau);
       App.salvar(true); App.form.preencher(); limpar();
+      if (aba === 'gravar') App.gravacao.marcarUsada();
       concluido('Pronto! Revise os campos abaixo antes de baixar.');
-      toast('Ata gerada. Revise e ajuste o que for preciso.');
+      App.desfazer.oferecer('Ata gerada. Revise e ajuste o que for preciso.');
     } catch (e) {
+      App.desfazer.descartarUltima();
       mostrarErro(e);
     } finally { btn.disabled = false; }
   }
@@ -115,13 +120,14 @@
     };
     if (!Object.values(campos).some((v) => (v || '').trim())) return toast('Não há texto para revisar.', true);
     const btn = $('#btn-revisar-ia'); btn.disabled = true; progresso('Revisando a redação…', null);
+    App.desfazer.guardar('revisão da redação');
     try {
       const r = await IA.revisarTexto({ chave: App.cfg.ia.chave, modelo: App.cfg.ia.modelo || 'gemini-flash-latest', campos });
       const m = { palavraSul: 'palavra.sul', palavraNorte: 'palavra.norte', palavraOriente: 'palavra.oriente', balaustreTexto: 'balaustre.texto' };
       for (const k in campos) if ((campos[k] || '').trim() && typeof r[k] === 'string' && r[k].trim()) por(App.ata, m[k] || k, r[k].trim());
       App.ata = Ata.normalizarAta(App.ata, App.cfg);
-      App.salvar(true); App.form.preencher(); toast('Redação revisada.');
-    } catch (e) { toast(e.message, true); }
+      App.salvar(true); App.form.preencher(); App.desfazer.oferecer('Redação revisada.');
+    } catch (e) { App.desfazer.descartarUltima(); toast(e.message, true); }
     finally { btn.disabled = false; $('#progresso').hidden = true; }
   }
 

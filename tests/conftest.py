@@ -180,6 +180,8 @@ class Pagina:
         self.gemini = gemini
         self.drive = drive
         self.console = []
+        self.dialogos = []
+        self.responder = lambda mensagem: True  # True = OK, False = Cancelar
 
     def erros(self):
         ruido = ('ERR_TUNNEL', 'ERR_NAME', 'fonts.g', 'net::ERR', 'Failed to load resource')
@@ -199,7 +201,13 @@ def pagina(navegador, site):
         pg = Pagina(page, gem, drv)
         page.on('console', lambda m: pg.console.append(f'{m.type}: {m.text}'))
         page.on('pageerror', lambda e: pg.console.append(f'PAGEERR: {e}'))
-        page.on('dialog', lambda d: d.accept())
+        def dialogo(d):
+            pg.dialogos.append(d.message)
+            if d.type == 'prompt':
+                r = pg.responder(d.message)
+                return d.accept(r) if isinstance(r, str) else d.dismiss()
+            return d.accept() if pg.responder(d.message) else d.dismiss()
+        page.on('dialog', dialogo)
         page.route('https://generativelanguage.googleapis.com/**', gem)
         page.route('https://www.googleapis.com/**', drv)
         page.route(re.compile(r'https://(fonts\.googleapis|fonts\.gstatic|accounts\.google)\.com/.*'), lambda r, q: r.fulfill(status=200, body=''))
@@ -217,7 +225,7 @@ def pagina(navegador, site):
         for k, v in (armazenamento or {}).items():
             page.evaluate('([k, v]) => localStorage.setItem(k, JSON.stringify(v))', [k, v])
         page.reload()
-        page.wait_for_selector('#folha-cab p', state='attached', timeout=10000)
         page.wait_for_selector('body[data-pronto]', state='attached', timeout=10000)
+        page.wait_for_selector('.pg-cab p', state='attached', timeout=10000)
         return pg
     yield abrir

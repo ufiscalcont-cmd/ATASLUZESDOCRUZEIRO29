@@ -10,13 +10,21 @@
   <meta name="theme-color" content="#1b2468">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Atas Luzes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/app.css?v=54178a786d">
 </head>
 <body>
 <div id="app">
+  <div class="aviso-versao" id="aviso-versao" role="status" hidden>
+    <span>✦ Nova versão do sistema disponível.</span>
+    <button type="button" class="btn pequeno" id="btn-atualizar-versao">Atualizar agora</button>
+  </div>
   <header class="topo">
     <div class="marca">
       <img class="selo" src="assets/logo-120.png" alt="Selo da Loja Maçônica Luzes do Cruzeiro nº 29">
@@ -27,6 +35,7 @@
       </div>
     </div>
     <nav class="acoes-topo">
+      <button class="btn fantasma" id="btn-instalar" hidden title="Instalar como aplicativo neste aparelho">⤓ Instalar app</button>
       <button class="btn fantasma" id="btn-nova">+ Nova ata</button>
       <button class="btn fantasma" id="btn-drive" title="Salvar e abrir as atas no seu Google Drive"><span class="ponto-drive"></span><span id="txt-drive">Google Drive</span></button>
       <button class="btn fantasma" id="btn-historico">Histórico</button>
@@ -42,6 +51,13 @@
         <div class="card-cab">
           <h2><span class="num">✦</span> Gerar a ata pelo áudio da sessão</h2>
           <p class="dica">Envie a gravação (ou grave agora). A IA ouve, organiza por seções e preenche tudo abaixo para você revisar.</p>
+        </div>
+        <div class="aviso-recuperar" id="aviso-recuperar" role="alert" hidden>
+          <p id="aviso-recuperar-txt"></p>
+          <div class="linha-acoes">
+            <button type="button" class="btn primario pequeno" id="btn-recuperar">Recuperar gravação</button>
+            <button type="button" class="btn fantasma pequeno" id="btn-descartar-gravacao">Descartar</button>
+          </div>
         </div>
         <div class="abas" role="tablist">
           <button class="aba ativa" data-aba="arquivo">Enviar arquivo</button>
@@ -88,10 +104,16 @@
           <p id="progresso-txt">…</p>
           <button type="button" class="btn fantasma pequeno" id="btn-copiar-erro" hidden>Copiar mensagem de erro</button>
         </div>
+        <button type="button" class="btn fantasma pequeno desfazer" id="btn-desfazer-ia" hidden>↶ Desfazer</button>
         <div class="aviso-ia" id="obs-ia" hidden>
           <b>Pontos para conferir:</b>
           <p id="obs-ia-txt"></p>
         </div>
+        <details class="mais notas-sessao">
+          <summary>O que a IA ouviu (notas da sessão)</summary>
+          <p class="dica">Notas que a IA fez do áudio, ou a transcrição que você colou. Ficam guardadas com a ata para conferir depois e servem de base para o botão "✦ IA" de cada seção.</p>
+          <textarea data-f="transcricao" rows="8" placeholder="Aparece aqui depois de gerar a ata pela IA."></textarea>
+        </details>
       </article>
 
       <!-- Sessão -->
@@ -127,6 +149,17 @@
       <!-- Presença e oficiais -->
       <article class="card">
         <h2><span class="num">2</span> Presença e oficiais</h2>
+        <p class="dica" id="presenca-vazio">Dica: cadastre os irmãos da Loja em <button type="button" class="link" id="btn-presenca-config">Configurações → Quadro de obreiros</button> para marcar a presença por nome e o sistema contar sozinho.</p>
+        <div id="presenca-bloco" hidden>
+          <div class="presenca-cab">
+            <b>Lista de presença</b> <span class="dica" id="presenca-total"></span>
+            <span class="presenca-botoes">
+              <button type="button" class="btn fantasma pequeno" id="btn-presenca-todos">Marcar todos</button>
+              <button type="button" class="btn fantasma pequeno" id="btn-presenca-nenhum">Limpar</button>
+            </span>
+          </div>
+          <div class="presenca" id="presenca"></div>
+        </div>
         <div class="grade g2">
           <label>IIr∴ do quadro presentes
             <input data-f="presentesQuadro" type="number" min="0">
@@ -139,15 +172,16 @@
           <textarea data-f="visitantesNomes" rows="2" placeholder="Ir∴ Fulano de Tal (Loja Segredo dos 33 nº 09)"></textarea>
         </label>
         <div class="oficiais">
-          <label>V∴ M∴ <input data-f="oficiais.vm"></label>
+          <label>V∴ M∴ <input data-f="oficiais.vm" list="lista-irmaos"></label>
           <label class="chk"><input type="checkbox" data-f="oficiais.vmAdHoc"> ad hoc</label>
-          <label>1º Vig∴ <input data-f="oficiais.vig1"></label>
+          <label>1º Vig∴ <input data-f="oficiais.vig1" list="lista-irmaos"></label>
           <label class="chk"><input type="checkbox" data-f="oficiais.vig1AdHoc"> ad hoc</label>
-          <label>2º Vig∴ <input data-f="oficiais.vig2"></label>
+          <label>2º Vig∴ <input data-f="oficiais.vig2" list="lista-irmaos"></label>
           <label class="chk"><input type="checkbox" data-f="oficiais.vig2AdHoc"> ad hoc</label>
-          <label>Or∴ <input data-f="oficiais.orador"></label>
+          <label>Or∴ <input data-f="oficiais.orador" list="lista-irmaos"></label>
           <label class="chk"><input type="checkbox" data-f="oficiais.oradorAdHoc"> ad hoc</label>
-          <label>Sec∴ <input data-f="oficiais.secretario"></label>
+          <label>Sec∴ <input data-f="oficiais.secretario" list="lista-irmaos"></label>
+          <datalist id="lista-irmaos"></datalist>
           <label class="chk"><input type="checkbox" data-f="oficiais.secAdHoc"> ad hoc</label>
         </div>
       </article>
@@ -165,6 +199,7 @@
           </label>
           <label data-mostrar="balaustre.modo=aprovado">Data do balaústre aprovado
             <input data-f="balaustre.data" type="date">
+            <small class="dica-campo" id="dica-balaustre" hidden></small>
           </label>
         </div>
         <label data-mostrar="balaustre.modo=texto">Texto do balaústre
@@ -257,15 +292,11 @@
 
     <aside class="coluna-previa">
       <div class="previa-cab">
-        <span>Pré-visualização</span>
+        <span>Pré-visualização <small class="previa-paginas" id="previa-paginas" title="A quebra de página é aproximada; o Word pode variar uma ou duas linhas."></small></span>
         <span class="selo-status" id="status-ata">rascunho</span>
       </div>
-      <div class="folha" id="folha">
-        <div class="tb tb-topo" hidden><img alt=""></div>
-        <div class="tb tb-marca" hidden><img alt=""></div>
-        <div class="tb tb-base" hidden><img alt=""></div>
-        <div class="folha-cab" id="folha-cab"></div>
-        <div class="folha-texto" id="previa"></div>
+      <div class="folha-paginas" id="folha">
+        <div class="paginas" id="previa" aria-label="Prévia da ata em páginas"></div>
       </div>
     </aside>
   </main>
@@ -346,6 +377,20 @@
         <button type="button" class="btn fantasma" id="btn-drive-sair" hidden>Desconectar do Drive</button>
       </div>
 
+      <h3>Quadro de obreiros</h3>
+      <p class="dica">Os irmãos da Loja. Com eles cadastrados, a ata ganha a lista de presença por nome (o total é contado sozinho), os nomes aparecem como sugestão nos campos de oficiais e a IA passa a acertar a grafia dos nomes no áudio. O grau define em quais sessões cada irmão aparece.</p>
+      <div class="tabela-quadro">
+        <table>
+          <thead><tr><th>Nome</th><th>Cargo</th><th>Grau</th><th></th></tr></thead>
+          <tbody id="quadro-lista"></tbody>
+        </table>
+      </div>
+      <div class="linha-acoes">
+        <button type="button" class="btn fantasma pequeno" id="btn-quadro-add">+ Adicionar irmão</button>
+        <button type="button" class="btn fantasma pequeno" id="btn-quadro-colar">Colar lista de nomes</button>
+        <small class="dica" id="quadro-total"></small>
+      </div>
+
       <h3>Backup</h3>
       <div class="linha-acoes">
         <button type="button" class="btn fantasma" id="btn-exportar">Exportar tudo (.json)</button>
@@ -353,7 +398,52 @@
       </div>
       <p class="dica">As atas e configurações ficam salvas no navegador deste aparelho. Exporte um backup de vez em quando ou para levar a outro computador.</p>
     </div>
-    <footer><button class="btn primario" value="ok">Salvar configurações</button></footer>
+    <footer><small class="versao-app" id="versao-app"></small><button class="btn primario" value="ok">Salvar configurações</button></footer>
+  </form>
+</dialog>
+
+<!-- Refazer uma seção com IA -->
+<dialog id="dlg-reescrever" class="dialogo pequeno">
+  <form method="dialog">
+    <header><h2 id="reescrever-titulo">Refazer com IA</h2><button class="x" value="cancel" aria-label="Fechar">×</button></header>
+    <div class="dlg-corpo">
+      <label>O que a IA deve fazer? <small>(opcional)</small>
+        <textarea id="reescrever-instrucao" rows="3" placeholder="Ex.: deixar mais resumido; citar que o Ir∴ Eliseu apadrinhou o profano…"></textarea>
+      </label>
+      <div class="sugestoes">
+        <button type="button" class="chip" data-sugestao="Deixe mais resumido, mantendo todos os fatos.">Mais resumido</button>
+        <button type="button" class="chip" data-sugestao="Deixe mais detalhado, usando as notas da sessão.">Mais detalhado</button>
+        <button type="button" class="chip" data-sugestao="Deixe mais formal, no estilo de ata.">Mais formal</button>
+        <button type="button" class="chip" data-sugestao="Corrija só ortografia, concordância e pontuação.">Só corrigir</button>
+        <button type="button" class="chip" data-sugestao="Reescreva esta seção do zero a partir das notas da sessão.">Refazer pelas notas</button>
+      </div>
+      <label class="chk" id="reescrever-notas"><input type="checkbox" id="reescrever-usar-notas" checked> Usar as notas da sessão (o que a IA ouviu)</label>
+      <p class="dica" id="reescrever-status" role="status"></p>
+    </div>
+    <footer><button class="btn fantasma" value="cancel">Cancelar</button><button class="btn primario" id="reescrever-ok">Refazer</button></footer>
+  </form>
+</dialog>
+
+<!-- Livro de Atas -->
+<dialog id="dlg-livro" class="dialogo pequeno">
+  <form method="dialog">
+    <header><h2>Livro de Atas</h2><button class="x" value="cancel" aria-label="Fechar">×</button></header>
+    <div class="dlg-corpo">
+      <p class="dica">Junta as atas do período num único Word, em ordem de data, com capa e sumário. Cada ata começa numa página nova, pronto para imprimir e encadernar.</p>
+      <div class="grade g2">
+        <label>De <input type="date" id="livro-de"></label>
+        <label>Até <input type="date" id="livro-ate"></label>
+        <label>Grau
+          <select id="livro-grau"><option value="">Todos</option><option value="APRENDIZ">Aprendiz</option><option value="COMPANHEIRO">Companheiro</option><option value="MESTRE">Mestre</option></select>
+        </label>
+        <label>Título <input id="livro-titulo"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="livro-final" checked> Somente atas finalizadas</label>
+      <label class="chk"><input type="checkbox" id="livro-drive" checked> Incluir atas que estão só no Google Drive</label>
+      <p class="dica" id="livro-contagem"></p>
+      <p class="dica" id="livro-status" role="status"></p>
+    </div>
+    <footer><button class="btn fantasma" value="cancel">Fechar</button><button class="btn primario" id="livro-ok">Gerar Livro (Word)</button></footer>
   </form>
 </dialog>
 
@@ -366,6 +456,7 @@
         <button type="button" class="aba ativa" data-hist="drive">☁ Google Drive</button>
         <button type="button" class="aba" data-hist="local">Neste aparelho</button>
       </div>
+      <div class="hist-topo"><button type="button" class="btn pequeno" id="btn-livro">📚 Livro de Atas (Word)</button></div>
       <div class="hist-acoes" id="hist-acoes-drive">
         <a class="btn fantasma pequeno" id="link-pasta" target="_blank" rel="noopener" hidden>Abrir pasta no Drive ↗</a>
         <button type="button" class="btn fantasma pequeno" id="btn-enviar-locais" hidden>Enviar atas deste aparelho para o Drive</button>
@@ -379,25 +470,31 @@
 <div class="toast" id="toast" role="status"></div>
 <div id="area-impressao" aria-hidden="true"></div>
 
-<script src="lib/docx.iife.js"></script>
-<script src="js/extenso.js"></script>
-<script src="js/ata.js"></script>
-<script src="lib/ffmpeg/ffmpeg.js"></script>
-<script src="js/conversor.js"></script>
-<script src="js/ia.js"></script>
-<script src="js/export.js"></script>
-<script src="js/drive.js"></script>
-<script src="js/app/nucleo.js"></script>
-<script src="js/app/formulario.js"></script>
-<script src="js/app/previa.js"></script>
-<script src="js/app/sessao.js"></script>
-<script src="js/app/drive-ui.js"></script>
-<script src="js/app/historico.js"></script>
-<script src="js/app/config-ui.js"></script>
-<script src="js/app/ia-ui.js"></script>
-<script src="js/app/pdfs-ui.js"></script>
-<script src="js/app/gravacao.js"></script>
-<script src="js/app/exportar-ui.js"></script>
-<script src="js/app/main.js"></script>
+<script src="js/versao.js?v=cda3a82554"></script>
+<script src="lib/docx.iife.js?v=436e003b7f"></script>
+<script src="js/extenso.js?v=438d9c297d"></script>
+<script src="js/ata.js?v=e380279411"></script>
+<script src="lib/ffmpeg/ffmpeg.js?v=ad4cfe9575"></script>
+<script src="js/conversor.js?v=339f52d4f4"></script>
+<script src="js/ia.js?v=d4f29559aa"></script>
+<script src="js/export.js?v=5fe1e23c53"></script>
+<script src="js/drive.js?v=6933ed8176"></script>
+<script src="js/app/nucleo.js?v=147a7f83c8"></script>
+<script src="js/app/formulario.js?v=a79038bea1"></script>
+<script src="js/app/previa.js?v=a97290bee6"></script>
+<script src="js/app/sessao.js?v=aba265ca70"></script>
+<script src="js/app/drive-ui.js?v=c614ea25a9"></script>
+<script src="js/app/historico.js?v=1e2f01217e"></script>
+<script src="js/app/config-ui.js?v=c45eae7122"></script>
+<script src="js/app/ia-ui.js?v=1e8c15f647"></script>
+<script src="js/app/pdfs-ui.js?v=c0bd7d8bfe"></script>
+<script src="js/app/gravacao.js?v=c73ad6a896"></script>
+<script src="js/app/exportar-ui.js?v=b57887b8c1"></script>
+<script src="js/app/quadro.js?v=f4da59d769"></script>
+<script src="js/app/desfazer.js?v=505388fd34"></script>
+<script src="js/app/reescrever.js?v=874ba65a47"></script>
+<script src="js/app/livro.js?v=555d0f6367"></script>
+<script src="js/app/atualizacao.js?v=2ac6056b2d"></script>
+<script src="js/app/main.js?v=5dc5180cc2"></script>
 </body>
 </html>

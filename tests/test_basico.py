@@ -27,6 +27,7 @@ def test_montagem_da_ata(pagina):
     p.fill('[data-f="visitantesNomes"]', 'Ir∴ João Silva; Pedro Lima')
     p.fill('[data-f="tronco.valor"]', '120')
     p.fill('[data-f="ordemDoDia"]', 'Segunda instrução e o que houver')
+    p.wait_for_function("document.querySelector('#previa').innerText.includes('Segunda instrução')")  # a prévia redesenha no próximo quadro
     t = p.inner_text('#previa')
     assert '09 (nove) IIr∴ do quadro e 02 (dois) IIr∴ visitantes' in t
     assert 'saudou os IIr∴ visitantes João Silva e Pedro Lima na forma ritualística' in t
