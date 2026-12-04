@@ -1,0 +1,26 @@
+# Roda os testes automáticos a cada mudança no código.
+# Se algo quebrar, o GitHub mostra um X vermelho no commit e manda e-mail.
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ferramentas de teste
+        run: |
+          pip install pytest playwright
+          python -m playwright install --with-deps chromium
+      - name: Conferir se a versão foi carimbada
+        run: python scripts/versionar.py --conferir
+      - name: Rodar os testes
+        run: python -m pytest -q tests

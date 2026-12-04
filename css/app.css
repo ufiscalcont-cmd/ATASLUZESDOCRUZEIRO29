@@ -289,3 +289,7 @@ label { position: relative; }
 .pagina .ata-assin > div { margin-bottom: 2.2em; }
 .pg-num { position: absolute; font-family: var(--fonte-doc); font-size: calc(var(--fs) * .75); color: #555; }
 .paginas .vazio { color: #c0392b; }
+
+/* botões em linha (ex.: Backup) com a mesma altura */
+.linha-acoes { align-items: center; }
+.linha-acoes label.btn { flex-direction: row; margin: 0; font-weight: 500; font-size: 14px; color: var(--texto); }

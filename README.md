@@ -9,6 +9,16 @@ Ferramenta para lavrar as atas (balaústres) da Loja direto no navegador. Você 
 - **Ata pelo áudio.** Aceita MP3, M4A, OGG/OPUS do WhatsApp, WAV, AAC e vídeos MP4/MOV. Antes de enviar, o próprio navegador extrai só o áudio e comprime (ffmpeg.wasm), então vídeos grandes do celular viram poucos MB. Também dá para gravar ali mesmo, no celular ou no notebook, ou colar uma transcrição pronta.
 - **IA que conhece o formato.** Ela separa Balaústre, Atos e Decretos, Expedientes, Propostas, Ordem do Dia, Tronco, Saudação e Palavra a Bem da Ordem (Sul, Norte e Oriente). Usa as abreviações com ∴ e não transcreve nada ritualístico, só registra que ocorreu "na forma ritualística". O que ela não entendeu aparece num quadro de "pontos para conferir".
 - **Atos, Decretos e Expedientes por PDF.** Anexe as pranchas, editais e decretos (PDF ou foto) e a IA lê cada um e escreve o resumo no estilo da ata: número, Loja de origem e assunto.
+- **Desfazer IA.** Tudo o que a IA faz (gerar a ata, revisar, resumir PDFs, refazer uma seção) pode ser desfeito no botão "↶ Desfazer".
+- **Refazer só uma seção.** O botão "✦ IA" ao lado de cada campo refaz só aquele trecho: mais resumido, mais formal, só corrigir ou refazer a partir das notas da sessão.
+- **Notas da sessão.** A IA guarda junto com a ata o que ela ouviu, para conferir depois sem ouvir o áudio de novo.
+- **Gravação que não se perde.** Ao gravar pelo sistema, cada pedaço de 10 segundos fica salvo no aparelho. Se o navegador fechar, travar ou a bateria acabar, a gravação aparece para recuperar quando o sistema for aberto de novo.
+- **Quadro de obreiros e lista de presença.** Cadastre os irmãos uma vez (com cargo e grau). Na ata, é só marcar quem veio: o total é contado sozinho, só aparecem os irmãos com grau para a sessão, e a IA acerta a grafia dos nomes.
+- **Balaústre automático.** A data do balaústre aprovado vem sozinha da última sessão do mesmo grau.
+- **Livro de Atas.** No Histórico, junta as atas de um período num único Word, com capa, sumário e cada ata em página nova.
+- **Prévia em páginas A4**, com as mesmas margens e o mesmo timbre do Word.
+- **Aviso de conflito no Drive.** Se a mesma ata foi alterada em outro aparelho, o sistema pergunta se substitui ou guarda as duas versões.
+- **Atualiza sozinho e funciona como aplicativo.** Não precisa mais de Ctrl+F5: quando sai versão nova, aparece o aviso "Nova versão disponível". Dá para instalar no celular ou no computador e abrir mesmo sem internet (a IA e o Drive voltam quando a conexão voltar).
 - **Revisar redação.** Um botão corrige ortografia e concordância sem mexer no conteúdo.
 - **Texto montado sozinho.** Data por extenso ("ao décimo sexto dia do mês de julho"), números com extenso ("07 (sete)"), ano da E∴ V∴ e da V∴ L∴, Síntese automática, horários, presença e assinaturas.
 - **Word (.docx) de verdade**, com o cabeçalho da Loja repetido em todas as páginas e numeração. Três opções de papel: sem timbre, timbre moderno ou o timbre clássico original.
@@ -23,6 +33,12 @@ Ferramenta para lavrar as atas (balaústres) da Loja direto no navegador. Você 
 2. Preencha os oficiais e o número da última sessão de cada grau.
 3. Crie uma chave gratuita do Google Gemini em <https://aistudio.google.com/app/apikey> e cole no campo **Chave da API**. Clique em **Buscar modelos** se quiser escolher outro modelo. O padrão é `gemini-flash-latest`, que é rápido e barato.
 4. Salve. Pronto.
+
+## Instalar como aplicativo
+
+- **Android (Chrome):** clique em **⤓ Instalar app** no topo do sistema, ou no menu ⋮ → *Instalar app*.
+- **iPhone (Safari):** botão Compartilhar → *Adicionar à Tela de Início*.
+- **Computador (Chrome ou Edge):** **⤓ Instalar app** no topo, ou o ícone de instalar na barra de endereço.
 
 ## Ligar o Google Drive (uma vez só, uns 10 minutos)
 
@@ -75,3 +91,16 @@ assets/           timbres (moderno e clássico) e as logos das Lojas
 ```
 
 É um site estático, sem servidor e sem etapa de build. Para rodar no computador: `python3 -m http.server` na pasta e abra `http://localhost:8000`.
+
+## Para quem for mexer no código
+
+O código fica em `js/` (regras da ata, IA, Word, Drive) e `js/app/` (cada parte da tela num arquivo). Antes de publicar:
+
+```
+python3 scripts/versionar.py        # carimba a versão: o navegador baixa os arquivos novos e mostra o aviso de atualização
+pip install pytest playwright && python3 -m playwright install chromium
+python3 -m pytest -q tests          # testes automáticos (IA e Drive são simulados, nada sai para a internet)
+```
+
+O GitHub roda os mesmos testes a cada mudança (aba **Actions** do repositório).
+

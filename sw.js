@@ -3,7 +3,7 @@
 // - Sem internet: usa a cópia guardada, então o formulário abre mesmo offline.
 // - O conversor de áudio (32 MB) fica guardado e só é baixado de novo quando mudar de versão.
 // A linha abaixo é atualizada automaticamente por scripts/versionar.py a cada publicação.
-const VERSAO = 'f031bc6f';
+const VERSAO = '4e0535a1';
 const CACHE = `atas-${VERSAO}`;
 const CACHE_PESADO = 'atas-ffmpeg-0.12.10';
 
