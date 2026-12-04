@@ -27,7 +27,7 @@
     contadores: { APRENDIZ: 0, COMPANHEIRO: 0, MESTRE: 0 },
     documento: { fonte: 'Cambria', tamanho: 12, timbre: 'nenhum', paragrafoUnico: true },
     ia: { chave: '', modelo: 'gemini-flash-latest' },
-    drive: { clientId: '', salvarDocumentos: true, salvarConfig: true },
+    drive: { clientId: '', salvarDocumentos: true, salvarConfig: true, salvarChave: false },
   };
 
   function hojeISO() {
@@ -185,7 +185,71 @@
     return { cabecalho, titulo, sintese, corpo, assinaturas, nomeArquivo };
   }
 
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+
+  // ---------- validação de dados vindos de fora (backup, Google Drive, navegador) ----------
+  // Só entram os campos conhecidos, com o tipo certo e tamanho limitado.
+  const PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
+  const LIM_TEXTO = 60000;
+  const txt = (v, max = LIM_TEXTO) => (v == null ? '' : String(v)).slice(0, max);
+  const bool = (v) => v === true || v === 'true';
+  const dataISO = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+  const horaHM = (v) => (/^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : '');
+  const idSeguro = (v) => (/^[A-Za-z0-9_-]{1,80}$/.test(String(v || '')) ? String(v) : '');
+  const umDe = (v, lista, padrao) => (lista.includes(v) ? v : padrao);
+  const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+  // copia só as chaves de "modelo", recursivamente, convertendo cada valor para o tipo do modelo
+  function moldar(modelo, valor) {
+    const v = objeto(valor), out = {};
+    for (const k of Object.keys(modelo)) {
+      if (PROIBIDAS.has(k)) continue;
+      const m = modelo[k];
+      if (!(k in v)) { out[k] = typeof m === 'object' && m ? moldar(m, {}) : m; continue; }
+      if (typeof m === 'boolean') out[k] = bool(v[k]);
+      else if (typeof m === 'number') { const n = Number(v[k]); out[k] = Number.isFinite(n) && n >= 0 && n < 1e6 ? Math.floor(n) : m; }
+      else if (m && typeof m === 'object') out[k] = moldar(m, v[k]);
+      else out[k] = txt(v[k], 2000);
+    }
+    return out;
+  }
+
+  function normalizarConfig(c) {
+    const out = moldar(CONFIG_PADRAO, c);
+    out.documento.timbre = umDe(objeto(c).documento?.timbre === true ? 'moderno' : out.documento.timbre, ['nenhum', 'moderno', 'classico'], 'nenhum');
+    out.documento.tamanho = Math.min(16, Math.max(9, Number(out.documento.tamanho) || 12));
+    out.documento.fonte = umDe(out.documento.fonte, ['Cambria', 'Times New Roman', 'Arial', 'Calibri', 'Georgia'], 'Cambria');
+    out.ia.modelo = /^[A-Za-z0-9._-]{1,80}$/.test(out.ia.modelo) ? out.ia.modelo : 'gemini-flash-latest';
+    out.ia.chave = out.ia.chave.trim().slice(0, 200);
+    out.drive.clientId = /^[A-Za-z0-9._-]{1,200}$/.test(out.drive.clientId.trim()) ? out.drive.clientId.trim() : '';
+    return out;
+  }
+
+  function normalizarAta(a, cfg) {
+    const v = objeto(a), base = novaAta(cfg);
+    const out = moldar(base, v);
+    out.id = idSeguro(v.id) || base.id;
+    out.status = umDe(v.status, ['rascunho', 'final'], 'rascunho');
+    out.grau = umDe(v.grau, Object.keys(GRAUS), 'APRENDIZ');
+    out.tipo = txt(v.tipo || base.tipo, 80);
+    out.numero = String(parseInt(v.numero, 10) > 0 ? parseInt(v.numero, 10) : base.numero);
+    ['data', 'dataLavratura'].forEach((k) => { out[k] = k in v ? dataISO(v[k]) : base[k]; });
+    out.balaustre.data = dataISO(out.balaustre.data);
+    out.balaustre.modo = umDe(out.balaustre.modo, ['aprovado', 'suprimido', 'texto'], 'aprovado');
+    ['horaInicio', 'horaFim'].forEach((k) => { out[k] = horaHM(v[k]) || base[k]; });
+    ['presentesQuadro', 'visitantesQtd'].forEach((k) => { const n = parseInt(v[k], 10); out[k] = n >= 0 && n < 10000 ? String(n) : ''; });
+    out.tronco.valor = String(out.tronco.valor).replace(/\D/g, '').slice(0, 7);
+    // campos longos (textos da ata) podem ter até LIM_TEXTO caracteres
+    ['atos', 'expedientes', 'propostas', 'ordemDoDia', 'saudacao', 'visitantesNomes', 'sinteseManual', 'observacoesIA'].forEach((k) => { out[k] = txt(v[k]); });
+    ['sul', 'norte', 'oriente'].forEach((k) => { out.palavra[k] = txt(objeto(v.palavra)[k]); });
+    out.balaustre.texto = txt(objeto(v.balaustre).texto);
+    out.pdfResumido = { atos: bool(objeto(v.pdfResumido).atos), expedientes: bool(objeto(v.pdfResumido).expedientes) };
+    const drive = String(v.driveId || '');
+    if (/^[A-Za-z0-9_-]{10,200}$/.test(drive)) out.driveId = drive;
+    out.criadoEm = txt(v.criadoEm || base.criadoEm, 40);
+    out.atualizadoEm = txt(v.atualizadoEm || base.atualizadoEm, 40);
+    return out;
+  }
   const bloco = (b) => (b.rotulo ? `<b>${esc(b.rotulo)}:</b> ` : '') + esc(b.texto).replace(/\n+/g, ' ');
 
   function paraHTML(est, cfg) {
@@ -215,5 +279,5 @@
     ].join('\n');
   }
 
-  global.Ata = { GRAUS, TIPOS, CONFIG_PADRAO, novaAta, montar, paraHTML, paraTexto, hojeISO, esc };
+  global.Ata = { GRAUS, TIPOS, CONFIG_PADRAO, novaAta, montar, paraHTML, paraTexto, hojeISO, esc, normalizarAta, normalizarConfig, idSeguro };
 })(window);

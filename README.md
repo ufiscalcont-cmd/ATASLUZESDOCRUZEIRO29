@@ -43,6 +43,14 @@ Na primeira vez o Google pode mostrar "o Google não verificou este app". Como �
 - O áudio é enviado aos servidores do Google para a IA processar e é apagado logo depois. No **plano gratuito** da API, o Google pode usar o conteúdo para melhorar os produtos dele. Com faturamento ativo na chave, isso não acontece. Vale avaliar o que gravar. O ideal é pausar a gravação nos momentos ritualísticos.
 - Como o site é público, não coloque dados da Loja nos arquivos deste repositório.
 
+## Proteções do sistema
+
+- **Política de segurança de conteúdo (CSP):** a página só executa os próprios scripts e o login oficial do Google. Scripts de outros sites são bloqueados pelo navegador.
+- **Dados de fora são validados:** backups importados, atas abertas do Drive e respostas da IA passam por uma checagem de campos, tipos e tamanhos antes de entrar no sistema. Todo texto exibido na tela é tratado como texto, nunca como código.
+- **Chave da IA fora da URL:** ela vai no cabeçalho das chamadas ao Google, sem aparecer em endereços, históricos ou registros de acesso. Não vai para o backup exportado, e só vai para o Drive se você marcar essa opção.
+- **IA protegida contra comandos escondidos:** instruções escritas dentro de um PDF, de uma transcrição ou ditas no áudio são tratadas como conteúdo, não como ordens.
+- **Drive com permissão mínima (`drive.file`):** o sistema só enxerga os arquivos que ele mesmo criou. A sessão do Google expira em 1 hora e some ao fechar a aba.
+
 ## Dicas
 
 - Sessões longas (2 a 3 horas) funcionam. Áudio em MP3 de 32 a 64 kbps sobe mais rápido.

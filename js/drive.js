@@ -98,18 +98,20 @@
   }
 
   const q = (s) => encodeURIComponent(s);
+  const idValido = (id) => /^[A-Za-z0-9_-]{10,200}$/.test(String(id || ''));
+  function exigirId(id) { if (!idValido(id)) throw new Error('Identificador de arquivo do Drive inválido.'); return id; }
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
   async function pasta() {
     if (pastaId) return pastaId;
     const busca = `mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='app' and value='${APP}' }`;
     const r = await (await api(`${API}/files?q=${q(busca)}&fields=files(id,name)&spaces=drive`)).json();
-    if (r.files?.length) { pastaId = r.files[0].id; return pastaId; }
+    if (r.files?.length) { pastaId = exigirId(r.files[0].id); return pastaId; }
     const c = await (await api(`${API}/files?fields=id`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: nomePasta, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: APP } }),
     })).json();
-    pastaId = c.id;
+    pastaId = exigirId(c.id);
     return pastaId;
   }
 
@@ -127,6 +129,7 @@
     const meta = { name: nome, mimeType: mime, appProperties: { app: APP, ...(props || {}) } };
     if (!id) meta.parents = [pid];
     const { corpo, tipo } = multipart(meta, conteudo, mime);
+    if (id) exigirId(id);
     const url = id ? `${UP}/files/${id}?uploadType=multipart&fields=id,name,modifiedTime` : `${UP}/files?uploadType=multipart&fields=id,name,modifiedTime`;
     try {
       return await (await api(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': tipo }, body: corpo })).json();
@@ -145,7 +148,7 @@
 
   // ---- atas ----
   async function salvarAta(ata, nome) {
-    let id = ata.driveId;
+    let id = idValido(ata.driveId) ? ata.driveId : '';
     if (!id) { const achados = await buscarPorProp('ataId', ata.id); id = achados[0]?.id; }
     const copia = { ...ata }; delete copia.driveId;
     const r = await gravarArquivo({ id, nome: nome + '.json', conteudo: JSON.stringify(copia, null, 1), mime: 'application/json', props: { tipo: 'ata', ataId: ata.id } });
@@ -166,12 +169,16 @@
   }
 
   async function abrirAta(id) {
-    const a = await (await api(`${API}/files/${id}?alt=media`)).json();
+    exigirId(id);
+    const r = await api(`${API}/files/${id}?alt=media`);
+    if (Number(r.headers.get('content-length') || 0) > 20 * 1024 * 1024) throw new Error('Arquivo de ata grande demais.');
+    const a = await r.json();
     a.driveId = id;
     return a;
   }
 
   async function lixeira(id) {
+    exigirId(id);
     await api(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
   }
 
@@ -189,7 +196,7 @@
   async function lerConfig() {
     const achados = await buscarPorProp('tipo', 'config');
     if (!achados.length) return null;
-    return (await api(`${API}/files/${achados[0].id}?alt=media`)).json();
+    return (await api(`${API}/files/${exigirId(achados[0].id)}?alt=media`)).json();
   }
 
   async function linkPasta() { return `https://drive.google.com/drive/folders/${await pasta()}`; }

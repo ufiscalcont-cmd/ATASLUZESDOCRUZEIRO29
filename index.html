@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gerador de Atas · Luzes do Cruzeiro nº 29</title>
-  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1b2468">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -338,7 +340,8 @@
         <input data-c="drive.clientId" placeholder="123456789-abc....apps.googleusercontent.com">
       </label>
       <label class="chk"><input type="checkbox" data-c="drive.salvarDocumentos"> Ao baixar o Word, guardar uma cópia do .docx no Drive</label>
-      <label class="chk"><input type="checkbox" data-c="drive.salvarConfig"> Guardar estas configurações no Drive (oficiais, numeração e chave da IA), para não precisar cadastrar em cada aparelho</label>
+      <label class="chk"><input type="checkbox" data-c="drive.salvarConfig"> Guardar estas configurações no Drive (dados da Loja, oficiais e numeração), para não precisar cadastrar em cada aparelho</label>
+      <label class="chk"><input type="checkbox" data-c="drive.salvarChave"> Incluir também a chave da IA no Drive <small>(mais prático; deixe desmarcado se outras pessoas acessam o seu Drive)</small></label>
       <div class="linha-acoes">
         <button type="button" class="btn fantasma" id="btn-drive-sair" hidden>Desconectar do Drive</button>
       </div>

@@ -10,22 +10,22 @@
 
   function mesclar(base, extra) {
     const out = Array.isArray(base) ? [...base] : { ...base };
-    for (const k in extra || {}) {
+    for (const k of Object.keys(extra || {})) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (extra[k] && typeof extra[k] === 'object' && !Array.isArray(extra[k]) && base && typeof base[k] === 'object') out[k] = mesclar(base[k], extra[k]);
       else if (extra[k] !== undefined) out[k] = extra[k];
     }
     return out;
   }
 
-  let cfg = mesclar(Ata.CONFIG_PADRAO, ler(CH_CFG, {}));
-  if (typeof cfg.documento.timbre === 'boolean') cfg.documento.timbre = cfg.documento.timbre ? 'moderno' : 'nenhum';
-  let atas = ler(CH_ATAS, []);
+  let cfg = Ata.normalizarConfig(ler(CH_CFG, {}));
+  let atas = (Array.isArray(ler(CH_ATAS, [])) ? ler(CH_ATAS, []) : []).slice(0, 5000).map((a) => Ata.normalizarAta(a, cfg));
   let ata = null;
   {
     const idAtual = ler(CH_ATUAL, null);
     const salva = atas.find((a) => a.id === idAtual);
     const rascunho = ler('atas.rascunho.v1', null);
-    ata = mesclar(Ata.novaAta(cfg), rascunho && (!salva || rascunho.id === idAtual) ? rascunho : salva || {});
+    ata = Ata.normalizarAta(rascunho && (!salva || rascunho.id === idAtual) ? rascunho : salva || {}, cfg);
   }
 
   const pegar = (obj, cam) => cam.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
@@ -164,17 +164,26 @@
     } catch (e) { toast(e.message, true); statusDrive('⚠ Drive não conectado', 'erro'); }
   }
 
+  // A chave da IA só vai para o Drive se o usuário marcar essa opção
+  function configParaDrive() {
+    const c = structuredClone(cfg);
+    if (!c.drive.salvarChave) c.ia.chave = '';
+    delete c.drive.clientId;
+    return c;
+  }
+
   async function sincronizarConfig() {
     if (!cfg.drive.salvarConfig) return;
     try {
       const remota = await Drive.lerConfig();
       const localVazia = !cfg.oficiais.vm && !cfg.oficiais.secretario && !cfg.ia.chave;
       if (remota && (localVazia || confirm('Encontrei configurações salvas no seu Drive (oficiais, numeração, chave da IA).\n\nOK = usar as do Drive\nCancelar = manter as deste aparelho e atualizar o Drive'))) {
-        const clientId = cfg.drive.clientId;
-        cfg = mesclar(Ata.CONFIG_PADRAO, remota); cfg.drive.clientId = clientId;
+        const { clientId } = cfg.drive, chaveLocal = cfg.ia.chave;
+        cfg = Ata.normalizarConfig(remota); cfg.drive.clientId = clientId;
+        if (!cfg.ia.chave) cfg.ia.chave = chaveLocal;
         gravar(CH_CFG, cfg); preencherForm();
       } else {
-        await Drive.salvarConfig(cfg);
+        await Drive.salvarConfig(configParaDrive());
       }
     } catch (e) { console.warn('config Drive', e); }
   }
@@ -192,7 +201,7 @@
     if (!confirm(`Finalizar a sessão de ${ata.grau.toLowerCase()} nº ${ata.numero}? A numeração do grau passa a contar a partir dela.`)) return;
     ata.status = 'final';
     const n = Number(ata.numero) || 0;
-    if (n > (Number(cfg.contadores[ata.grau]) || 0)) { cfg.contadores[ata.grau] = n; gravar(CH_CFG, cfg); if (Drive.estado().conectado && cfg.drive.salvarConfig) Drive.salvarConfig(cfg).catch(() => {}); }
+    if (n > (Number(cfg.contadores[ata.grau]) || 0)) { cfg.contadores[ata.grau] = n; gravar(CH_CFG, cfg); if (Drive.estado().conectado && cfg.drive.salvarConfig) Drive.salvarConfig(configParaDrive()).catch(() => {}); }
     salvar(true); atualizarPrevia(); toast('Ata finalizada e numeração atualizada.');
   }
 
@@ -204,11 +213,11 @@
       <li>
         <div class="info"><b>${titulo}</b><span>${sub}</span></div>
         <div class="acoes">
-          ${drive ? `<button type="button" class="btn pequeno" data-abrir-drive="${drive}">Abrir</button>
-                     <button type="button" class="btn fantasma pequeno" data-lixeira="${drive}" title="Mover para a lixeira do Drive">🗑</button>`
-    : `<button type="button" class="btn pequeno" data-abrir="${id}">Abrir</button>
-                     <button type="button" class="btn fantasma pequeno" data-duplicar="${id}" title="Usar como base para uma nova ata">Duplicar</button>
-                     <button type="button" class="btn fantasma pequeno" data-excluir="${id}" title="Excluir deste aparelho">🗑</button>`}
+          ${drive ? `<button type="button" class="btn pequeno" data-abrir-drive="${Ata.esc(drive)}">Abrir</button>
+                     <button type="button" class="btn fantasma pequeno" data-lixeira="${Ata.esc(drive)}" title="Mover para a lixeira do Drive">🗑</button>`
+    : `<button type="button" class="btn pequeno" data-abrir="${Ata.esc(id)}">Abrir</button>
+                     <button type="button" class="btn fantasma pequeno" data-duplicar="${Ata.esc(id)}" title="Usar como base para uma nova ata">Duplicar</button>
+                     <button type="button" class="btn fantasma pequeno" data-excluir="${Ata.esc(id)}" title="Excluir deste aparelho">🗑</button>`}
         </div>
       </li>`;
   }
@@ -238,7 +247,7 @@
     $('#btn-enviar-locais').hidden = !semDrive;
     $('#btn-enviar-locais').textContent = `Enviar ${semDrive} ata(s) deste aparelho para o Drive`;
     const termo = $('#busca-hist').value.toLowerCase().trim();
-    const lista = cacheDrive.filter((f) => !termo || f.name.toLowerCase().includes(termo));
+    const lista = cacheDrive.filter((f) => /^[A-Za-z0-9_-]{10,200}$/.test(f.id || '') && (!termo || String(f.name).toLowerCase().includes(termo)));
     if (!lista.length) { ul.innerHTML = `<li class="vazia">${termo ? 'Nada encontrado.' : 'Nenhuma ata no Drive ainda. Salve uma ata para ela aparecer aqui.'}</li>`; return; }
     ul.innerHTML = lista.map((f) => {
       const loc = atas.find((a) => a.id === f.appProperties?.ataId);
@@ -275,7 +284,7 @@
       try {
         const remota = await Drive.abrirAta(b.dataset.abrirDrive);
         salvar(true);
-        ata = mesclar(Ata.novaAta(cfg), remota);
+        ata = Ata.normalizarAta(remota, cfg);
         salvarLocal(); limparIA(); preencherForm(); $('#dlg-historico').close();
         statusDrive(`☁ Aberta do Drive às ${horaAgora()}`, 'ok'); toast('Ata aberta do Google Drive.');
       } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = 'Abrir'; }
@@ -293,7 +302,7 @@
     }
     if (b.dataset.abrir) {
       salvar(true);
-      ata = mesclar(Ata.novaAta(cfg), atas.find((a) => a.id === b.dataset.abrir));
+      ata = Ata.normalizarAta(atas.find((a) => a.id === b.dataset.abrir), cfg);
       gravar(CH_ATUAL, ata.id); limparIA(); preencherForm(); $('#dlg-historico').close(); toast('Ata aberta.');
     } else if (b.dataset.duplicar) {
       salvar(true);
@@ -325,6 +334,7 @@
       if (el.type === 'number') v = v === '' ? '' : Number(v);
       por(cfg, el.dataset.c, typeof v === 'string' ? v.trim() : v);
     });
+    cfg = Ata.normalizarConfig(cfg);
     gravar(CH_CFG, cfg);
     // oficiais vazios ou iguais aos antigos na ata atual acompanham a configuração
     for (const k of ['vm', 'vig1', 'vig2', 'orador', 'secretario']) {
@@ -332,7 +342,7 @@
     }
     if (ata.status !== 'final' && !atas.some((a) => a.id === ata.id)) ata.numero = (Number(cfg.contadores[ata.grau]) || 0) + 1;
     Drive.configurar(cfg.drive.clientId, nomePastaDrive());
-    if (Drive.estado().conectado && cfg.drive.salvarConfig) Drive.salvarConfig(cfg).catch((e) => toast(e.message, true));
+    if (Drive.estado().conectado && cfg.drive.salvarConfig) Drive.salvarConfig(configParaDrive()).catch((e) => toast(e.message, true));
     preencherForm(); toast('Configurações salvas.');
   }
 
@@ -342,7 +352,7 @@
     const btn = $('#btn-modelos'); btn.disabled = true; btn.textContent = 'Buscando…';
     try {
       const ms = await IA.listarModelos(chave);
-      $('#lista-modelos').innerHTML = ms.map((m) => `<option value="${m.id}">${Ata.esc(m.nome)}</option>`).join('');
+      $('#lista-modelos').innerHTML = ms.map((m) => `<option value="${Ata.esc(m.id)}">${Ata.esc(m.nome)}</option>`).join('');
       toast(`${ms.length} modelos disponíveis. Clique no campo Modelo para escolher (os "Flash" são rápidos e baratos).`);
     } catch (e) { toast(e.message, true); }
     finally { btn.disabled = false; btn.textContent = 'Buscar modelos'; }
@@ -358,11 +368,13 @@
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     try {
+      if (f.size > 30 * 1024 * 1024) throw new Error('arquivo grande demais para um backup (máx. 30 MB).');
       const j = JSON.parse(await f.text());
-      if (j.config) { const chave = cfg.ia.chave; cfg = mesclar(Ata.CONFIG_PADRAO, j.config); if (!cfg.ia.chave) cfg.ia.chave = chave; gravar(CH_CFG, cfg); }
+      if (!j || typeof j !== 'object' || (j.app && j.app !== 'gerador-de-atas')) throw new Error('não é um backup do Gerador de Atas.');
+      if (j.config) { const chave = cfg.ia.chave; cfg = Ata.normalizarConfig(j.config); if (!cfg.ia.chave) cfg.ia.chave = chave; gravar(CH_CFG, cfg); }
       if (Array.isArray(j.atas)) {
         const ids = new Set(atas.map((a) => a.id));
-        j.atas.forEach((a) => { if (!ids.has(a.id)) atas.push(a); });
+        j.atas.slice(0, 5000).map((a) => Ata.normalizarAta(a, cfg)).forEach((a) => { if (!ids.has(a.id)) { atas.push(a); ids.add(a.id); } });
         gravar(CH_ATAS, atas);
       }
       $('#dlg-config').close(); abrirConfig();
@@ -423,6 +435,7 @@
     set('palavra.sul', r.palavraSul); set('palavra.norte', r.palavraNorte); set('palavra.oriente', r.palavraOriente);
     ata.observacoesIA = (r.observacoes || '').trim();
     if (!ata.dataLavratura) ata.dataLavratura = Ata.hojeISO();
+    ata = Ata.normalizarAta(ata, cfg); // limita tamanhos e tipos do que veio da IA
   }
 
   async function gerarComIA() {
@@ -609,7 +622,7 @@
 
   // ---------- eventos ----------
   function ligar() {
-    $('#lista-tipos').innerHTML = Ata.TIPOS.map((t) => `<option value="${t}">`).join('');
+    $('#lista-tipos').innerHTML = Ata.TIPOS.map((t) => `<option value="${Ata.esc(t)}">`).join('');
     document.addEventListener('input', aoEditar);
     document.addEventListener('change', aoEditar);
 
