@@ -293,3 +293,20 @@ label { position: relative; }
 /* botões em linha (ex.: Backup) com a mesma altura */
 .linha-acoes { align-items: center; }
 .linha-acoes label.btn { flex-direction: row; margin: 0; font-weight: 500; font-size: 14px; color: var(--texto); }
+
+/* Senha do sistema */
+.tela-cofre { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(120% 120% at 20% 0%, #2f3a8f 0%, #1b2468 50%, #141b52 100%); }
+body.trancado #app { display: none; }
+.cofre-caixa { background: #fff; border-radius: 16px; padding: 30px 28px 22px; width: min(380px, 100%); text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .35); border-top: 4px solid var(--ouro); }
+.cofre-selo { width: 84px; height: 84px; object-fit: contain; }
+.cofre-caixa h1 { font-size: 28px; color: var(--azul); margin: 8px 0 2px; }
+.cofre-caixa > p { color: var(--suave); margin: 0 0 18px; font-size: 13.5px; }
+.cofre-caixa label { text-align: left; }
+.cofre-caixa .btn.primario { width: 100%; justify-content: center; padding: 11px; margin-bottom: 10px; }
+.cofre-erro { color: var(--perigo); font-size: 13px; min-height: 1em; margin: -4px 0 10px; font-weight: 500; }
+.senha-status { font-size: 13px; padding: 8px 12px; border-radius: 8px; margin: 4px 0 10px; }
+.senha-status.ok { background: #e3f2ec; color: var(--verde); }
+.senha-status.alerta { background: #fff4e5; color: #7a5a12; }
+#bloqueio-linha { margin-top: 10px; max-width: 360px; }

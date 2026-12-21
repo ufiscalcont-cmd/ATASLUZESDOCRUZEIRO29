@@ -1,9 +1,13 @@
 // Ponto de partida: liga cada módulo à tela e carrega a ata atual.
-(function (App) {
+(async function (App) {
+  // com senha do sistema, nada é carregado antes de destrancar
+  await App.seguranca.portao();
+  App.carregarEstado();
+
   App.$('#lista-tipos').innerHTML = Ata.TIPOS.map((t) => `<option value="${Ata.esc(t)}">`).join('');
 
   const modulos = ['form', 'sessao', 'historico', 'configUI', 'driveUI', 'iaUI', 'pdfsUI', 'gravacao', 'exportarUI',
-    'quadro', 'desfazer', 'reescrever', 'livro', 'atualizacao'];
+    'quadro', 'desfazer', 'reescrever', 'livro', 'atualizacao', 'seguranca'];
   for (const m of modulos) {
     try { App[m]?.ligar?.(); } catch (e) { console.error('Falha ao iniciar o módulo', m, e); }
   }

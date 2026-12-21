@@ -7,18 +7,26 @@ on:
   pull_request:
   workflow_dispatch:
 
+# O robô só precisa LER o código. Sem permissão de escrita, mesmo uma ferramenta
+# comprometida não consegue alterar o repositório.
+permissions:
+  contents: read
+
 jobs:
   testes:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # versões fixadas pela impressão digital (SHA), para ninguém conseguir trocar a ferramenta por baixo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Instalar ferramentas de teste
         run: |
-          pip install pytest playwright
+          pip install pytest==9.1.1 playwright==1.63.0
           python -m playwright install --with-deps chromium
       - name: Conferir se a versão foi carimbada
         run: python scripts/versionar.py --conferir

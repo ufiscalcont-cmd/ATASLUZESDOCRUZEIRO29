@@ -52,10 +52,18 @@
     finally { btn.disabled = false; btn.textContent = 'Testar IA'; }
   }
 
-  function exportarTudo() {
+  // Com senha do sistema, o backup sai cifrado (abre em outro aparelho com a mesma senha)
+  async function exportarTudo() {
     const semChave = structuredClone(App.cfg); semChave.ia.chave = '';
-    const blob = new Blob([JSON.stringify({ app: 'gerador-de-atas', versao: 1, exportadoEm: new Date().toISOString(), config: semChave, atas: App.atas }, null, 2)], { type: 'application/json' });
-    Exportar.baixar(blob, `backup-atas-${Ata.hojeISO()}.json`);
+    const conteudo = { app: 'gerador-de-atas', versao: 1, exportadoEm: new Date().toISOString(), config: semChave, atas: App.atas };
+    if (Cofre.ativo()) {
+      const protegido = await Cofre.protegerBackup(conteudo);
+      Exportar.baixar(new Blob([JSON.stringify(protegido)], { type: 'application/json' }), `backup-atas-protegido-${Ata.hojeISO()}.json`);
+      toast('Backup protegido pela senha do sistema baixado.');
+      return;
+    }
+    if (!confirm('Este backup vai sair SEM proteção: qualquer pessoa com o arquivo consegue ler as atas.\n\nPara proteger, crie uma senha do sistema (Configurações → Senha do sistema).\n\nBaixar mesmo assim?')) return;
+    Exportar.baixar(new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' }), `backup-atas-${Ata.hojeISO()}.json`);
   }
 
   async function importarTudo(e) {
@@ -63,7 +71,12 @@
     if (!f) return;
     try {
       if (f.size > 30 * 1024 * 1024) throw new Error('arquivo grande demais para um backup (máx. 30 MB).');
-      const j = JSON.parse(await f.text());
+      let j = JSON.parse(await f.text());
+      if (Cofre.backupProtegido(j)) {
+        const r = await App.seguranca.pedirSenha({ titulo: 'Backup protegido', texto: 'Digite a senha do sistema usada quando este backup foi feito.', rotulo: 'Senha do backup' });
+        if (!r) return;
+        j = await Cofre.abrirBackup(j, r.senha);
+      }
       if (!j || typeof j !== 'object' || (j.app && j.app !== 'gerador-de-atas')) throw new Error('não é um backup do Gerador de Atas.');
       if (j.config) { const chave = App.cfg.ia.chave; App.cfg = Ata.normalizarConfig(j.config); if (!App.cfg.ia.chave) App.cfg.ia.chave = chave; App.gravarConfig(); }
       if (Array.isArray(j.atas)) {

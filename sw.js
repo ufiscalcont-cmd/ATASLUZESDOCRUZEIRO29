@@ -3,17 +3,17 @@
 // - Sem internet: usa a cópia guardada, então o formulário abre mesmo offline.
 // - O conversor de áudio (32 MB) fica guardado e só é baixado de novo quando mudar de versão.
 // A linha abaixo é atualizada automaticamente por scripts/versionar.py a cada publicação.
-const VERSAO = '4e0535a1';
+const VERSAO = 'f9d92f6c';
 const CACHE = `atas-${VERSAO}`;
 const CACHE_PESADO = 'atas-ffmpeg-0.12.10';
 
 const ESSENCIAIS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/versao.js', 'js/extenso.js', 'js/ata.js', 'js/conversor.js', 'js/ia.js', 'js/export.js', 'js/drive.js',
+  'js/versao.js', 'js/antimoldura.js', 'js/cofre.js', 'js/extenso.js', 'js/ata.js', 'js/conversor.js', 'js/ia.js', 'js/export.js', 'js/drive.js',
   'js/app/nucleo.js', 'js/app/formulario.js', 'js/app/previa.js', 'js/app/sessao.js', 'js/app/drive-ui.js',
   'js/app/historico.js', 'js/app/config-ui.js', 'js/app/ia-ui.js', 'js/app/pdfs-ui.js', 'js/app/gravacao.js',
   'js/app/exportar-ui.js', 'js/app/quadro.js', 'js/app/desfazer.js', 'js/app/reescrever.js', 'js/app/livro.js',
-  'js/app/atualizacao.js', 'js/app/main.js',
+  'js/app/atualizacao.js', 'js/app/seguranca.js', 'js/app/main.js',
   'lib/docx.iife.js', 'lib/ffmpeg/ffmpeg.js', 'lib/ffmpeg/814.ffmpeg.js',
   'assets/logo-120.png', 'assets/favicon.png', 'assets/luzes.png', 'assets/timbre.jpg', 'assets/timbre-moderno.jpg',
   'assets/marca-classico.png', 'assets/icone-192.png',

@@ -61,11 +61,28 @@ Na primeira vez o Google pode mostrar "o Google não verificou este app". Como �
 
 ## Proteções do sistema
 
-- **Política de segurança de conteúdo (CSP):** a página só executa os próprios scripts e o login oficial do Google. Scripts de outros sites são bloqueados pelo navegador.
-- **Dados de fora são validados:** backups importados, atas abertas do Drive e respostas da IA passam por uma checagem de campos, tipos e tamanhos antes de entrar no sistema. Todo texto exibido na tela é tratado como texto, nunca como código.
-- **Chave da IA fora da URL:** ela vai no cabeçalho das chamadas ao Google, sem aparecer em endereços, históricos ou registros de acesso. Não vai para o backup exportado, e só vai para o Drive se você marcar essa opção.
-- **IA protegida contra comandos escondidos:** instruções escritas dentro de um PDF, de uma transcrição ou ditas no áudio são tratadas como conteúdo, não como ordens.
-- **Drive com permissão mínima (`drive.file`):** o sistema só enxerga os arquivos que ele mesmo criou. A sessão do Google expira em 1 hora e some ao fechar a aba.
+- **Senha do sistema (recomendada).** Em Configurações → *Senha do sistema*. Com ela, as atas, as configurações (inclusive a chave da IA), as gravações guardadas e o backup exportado ficam criptografados no aparelho (AES-GCM de 256 bits, chave derivada da senha com PBKDF2 em 600 mil rodadas). A senha nunca é gravada em lugar nenhum. O sistema tranca sozinho depois de um tempo sem uso (5, 15, 30 ou 60 minutos) e pelo botão **🔒 Trancar**; ao trancar, a sessão do Google Drive também é encerrada. Nunca tranca no meio de uma gravação.
+  - **Esqueceu a senha?** Não existe "porta dos fundos": os dados *deste aparelho* não podem ser abertos sem ela. O que estiver no Google Drive continua lá. Na tela de senha, "Esqueci a senha" apaga os dados do aparelho para recomeçar.
+- **Backup protegido.** Com senha, o backup sai cifrado. Para abrir em outro aparelho, basta digitar a mesma senha. Sem senha, o sistema avisa antes de baixar um backup legível.
+- **Não abre dentro de outro site.** Se alguém tentar mostrar o sistema escondido dentro de uma página (para induzir cliques), ele não aparece.
+- **Política de segurança de conteúdo (CSP):** a página só executa os próprios scripts e o login oficial do Google.
+- **Dados de fora são validados:** backups, atas do Drive e respostas da IA passam por checagem de campos, tipos e tamanhos. Todo texto é tratado como texto, nunca como código.
+- **Chave da IA fora da URL:** vai no cabeçalho das chamadas ao Google; não vai para o backup e só vai para o Drive se você marcar essa opção.
+- **IA protegida contra comandos escondidos** em PDFs, transcrições ou no áudio.
+- **Drive com permissão mínima (`drive.file`):** o sistema só enxerga os arquivos que ele mesmo criou.
+- **Robô de testes do GitHub só com leitura**, com as ferramentas fixadas pela impressão digital (SHA) e avisos automáticos de atualização (Dependabot).
+
+## Segurança que depende de você
+
+1. **Endereço próprio para o sistema (importante).** Os sites publicados no GitHub Pages da mesma conta dividem o endereço `ufiscalcont-cmd.github.io`, e para o navegador isso é *o mesmo site*: um site seu com falha poderia ler o que o Gerador de Atas guarda. A senha do sistema já protege os dados, mas o ideal é isolar:
+   1. No painel do seu domínio (ex.: Registro.br), crie um registro **CNAME** com nome `atas` apontando para `ufiscalcont-cmd.github.io`.
+   2. No GitHub: repositório → **Settings → Pages → Custom domain** → `atas.seudominio.com.br` → **Save** e marque **Enforce HTTPS**.
+   3. Se usar o Google Drive, adicione o novo endereço em *Origens JavaScript autorizadas* do ID do cliente.
+2. **Verificação em duas etapas no GitHub.** Quem entra na sua conta pode alterar o código que roda no seu navegador. Em github.com → **Settings → Password and authentication**, ative a verificação em duas etapas, de preferência com **passkey** ou aplicativo autenticador (não SMS).
+3. **Restringir a chave da IA.** Em <https://console.cloud.google.com/apis/credentials>, abra a chave usada no sistema:
+   - *Restrições de aplicativo* → **Referenciadores HTTP** → `https://ufiscalcont-cmd.github.io/*` (e o domínio próprio, se fizer o item 1);
+   - *Restrições de API* → **Restringir chave** → só **Generative Language API**.
+   Em **Faturamento → Orçamentos e alertas**, crie um alerta de gastos (ex.: R$ 20). Assim, mesmo se a chave vazar, ela não funciona em outro site nem gera conta alta.
 
 ## Dicas
 
@@ -98,7 +115,7 @@ O código fica em `js/` (regras da ata, IA, Word, Drive) e `js/app/` (cada parte
 
 ```
 python3 scripts/versionar.py        # carimba a versão: o navegador baixa os arquivos novos e mostra o aviso de atualização
-pip install pytest playwright && python3 -m playwright install chromium
+pip install pytest==9.1.1 playwright==1.63.0 && python3 -m playwright install chromium
 python3 -m pytest -q tests          # testes automáticos (IA e Drive são simulados, nada sai para a internet)
 ```
 

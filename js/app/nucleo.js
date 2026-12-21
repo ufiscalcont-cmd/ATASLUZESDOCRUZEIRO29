@@ -4,9 +4,10 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const CH = { cfg: 'atas.config.v1', atas: 'atas.lista.v1', atual: 'atas.atual.v1', rascunho: 'atas.rascunho.v1' };
 
-  const ler = (ch, padrao) => { try { const v = JSON.parse(localStorage.getItem(ch)); return v ?? padrao; } catch (_) { return padrao; } };
+  // leitura e gravação passam pelo Cofre (que cifra os dados quando há senha do sistema)
+  const ler = (ch, padrao) => Cofre.ler(ch, padrao);
   const gravar = (ch, v) => {
-    try { localStorage.setItem(ch, JSON.stringify(v)); return true; }
+    try { Cofre.gravar(ch, v); return true; }
     catch (e) { toast('Não foi possível salvar no navegador: ' + e.message, true); return false; }
   };
 
@@ -38,16 +39,16 @@
     pronto: false,
   };
 
-  // ---------- estado inicial ----------
-  App.cfg = Ata.normalizarConfig(ler(CH.cfg, {}));
-  const salvas = ler(CH.atas, []);
-  App.atas = (Array.isArray(salvas) ? salvas : []).slice(0, 5000).map((a) => Ata.normalizarAta(a, App.cfg));
-  {
+  // ---------- estado inicial (só depois de destrancar, quando há senha) ----------
+  App.carregarEstado = () => {
+    App.cfg = Ata.normalizarConfig(ler(CH.cfg, {}));
+    const salvas = ler(CH.atas, []);
+    App.atas = (Array.isArray(salvas) ? salvas : []).slice(0, 5000).map((a) => Ata.normalizarAta(a, App.cfg));
     const idAtual = ler(CH.atual, null);
     const salva = App.atas.find((a) => a.id === idAtual);
     const rascunho = ler(CH.rascunho, null);
     App.ata = Ata.normalizarAta(rascunho && (!salva || rascunho.id === idAtual) ? rascunho : salva || {}, App.cfg);
-  }
+  };
 
   App.gravarConfig = () => gravar(CH.cfg, App.cfg);
   App.gravarAtas = () => gravar(CH.atas, App.atas);
@@ -59,7 +60,7 @@
     const i = App.atas.findIndex((x) => x.id === a.id);
     if (i >= 0) App.atas[i] = structuredClone(a); else App.atas.unshift(structuredClone(a));
     App.gravarAtas();
-    if (a === App.ata) { gravar(CH.atual, App.ata.id); localStorage.removeItem(CH.rascunho); }
+    if (a === App.ata) { gravar(CH.atual, App.ata.id); Cofre.remover(CH.rascunho); }
   };
 
   // Salva no navegador e, se conectado, no Google Drive

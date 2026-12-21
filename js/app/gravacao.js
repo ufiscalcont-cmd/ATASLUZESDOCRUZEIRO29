@@ -38,12 +38,19 @@
   const pedido = (r) => new Promise((ok, falha) => { r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
 
   const salvarMeta = (m) => op(['gravacoes'], 'readwrite', (tx) => tx.objectStore('gravacoes').put(m)).catch((e) => console.warn(e));
-  const salvarPedaco = (grav, seq, blob) => op(['pedacos'], 'readwrite', (tx) => tx.objectStore('pedacos').put({ grav, seq, blob }));
+  // com senha do sistema, cada pedaço é cifrado antes de ir para o aparelho
+  async function salvarPedaco(grav, seq, blob) {
+    const registro = Cofre.ativo()
+      ? { grav, seq, cif: await Cofre.cifrarBytes(await blob.arrayBuffer()), tipo: blob.type }
+      : { grav, seq, blob };
+    return op(['pedacos'], 'readwrite', (tx) => tx.objectStore('pedacos').put(registro));
+  }
   const listarMetas = () => op(['gravacoes'], 'readonly', (tx) => pedido(tx.objectStore('gravacoes').getAll())).catch(() => []);
 
   async function lerPedacos(id) {
     return op(['pedacos'], 'readonly', (tx) => pedido(tx.objectStore('pedacos').getAll(IDBKeyRange.bound([id, 0], [id, Infinity]))))
-      .then((ps) => ps.sort((a, b) => a.seq - b.seq).map((p) => p.blob));
+      .then((ps) => Promise.all(ps.sort((a, b) => a.seq - b.seq).map(async (p) =>
+        (p.cif ? new Blob([await Cofre.decifrarBytes(p.cif)], { type: p.tipo || '' }) : p.blob))));
   }
 
   async function apagar(id) {
@@ -164,5 +171,28 @@
     procurarRecuperaveis().catch((e) => console.warn('recuperação', e));
   }
 
-  App.gravacao = { ligar, arquivo: () => arquivo, marcarUsada, _procurar: procurarRecuperaveis };
+  const gravando = () => gravador?.state === 'recording' || gravador?.state === 'paused';
+
+  // Ao criar a senha do sistema, cifra também as gravações que já estavam guardadas
+  async function cifrarGuardadas() {
+    const db = await banco().catch(() => null);
+    if (!db) return;
+    const todos = await op(['pedacos'], 'readonly', (tx) => pedido(tx.objectStore('pedacos').getAll())).catch(() => []);
+    for (const p of todos.filter((x) => x.blob && !x.cif)) {
+      const cif = await Cofre.cifrarBytes(await p.blob.arrayBuffer());
+      await op(['pedacos'], 'readwrite', (tx) => tx.objectStore('pedacos').put({ grav: p.grav, seq: p.seq, cif, tipo: p.blob.type }));
+    }
+  }
+  // Ao remover a senha, volta as gravações para o formato comum
+  async function decifrarGuardadas() {
+    const todos = await op(['pedacos'], 'readonly', (tx) => pedido(tx.objectStore('pedacos').getAll())).catch(() => []);
+    for (const p of todos.filter((x) => x.cif)) {
+      const blob = new Blob([await Cofre.decifrarBytes(p.cif)], { type: p.tipo || '' });
+      await op(['pedacos'], 'readwrite', (tx) => tx.objectStore('pedacos').put({ grav: p.grav, seq: p.seq, blob }));
+    }
+  }
+  // Para quem esqueceu a senha: as gravações cifradas não servem mais
+  function apagarTodas() { try { indexedDB.deleteDatabase(BANCO); } catch (_) { /* ignora */ } }
+
+  App.gravacao = { ligar, arquivo: () => arquivo, marcarUsada, gravando, cifrarGuardadas, decifrarGuardadas, apagarTodas, _procurar: procurarRecuperaveis };
 })(window.App);

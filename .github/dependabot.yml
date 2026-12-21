@@ -1,0 +1,7 @@
+# Avisa (com um pedido de atualização) quando sair versão nova das ferramentas usadas pelo robô de testes
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

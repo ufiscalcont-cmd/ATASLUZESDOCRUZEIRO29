@@ -29,6 +29,7 @@
     ia: { chave: '', modelo: 'gemini-flash-latest' },
     drive: { clientId: '', salvarDocumentos: true, salvarConfig: true, salvarChave: false },
     quadro: [], // [{ id, nome, cargo, grau }]
+    seguranca: { bloqueioMin: 15 }, // tranca sozinho após N minutos parado (0 = nunca); só vale com senha
   };
 
   function hojeISO() {
@@ -226,6 +227,7 @@
     out.documento.fonte = umDe(out.documento.fonte, ['Cambria', 'Times New Roman', 'Arial', 'Calibri', 'Georgia'], 'Cambria');
     out.ia.modelo = /^[A-Za-z0-9._-]{1,80}$/.test(out.ia.modelo) ? out.ia.modelo : 'gemini-flash-latest';
     out.ia.chave = out.ia.chave.trim().slice(0, 200);
+    out.seguranca.bloqueioMin = [0, 5, 15, 30, 60].includes(Number(out.seguranca.bloqueioMin)) ? Number(out.seguranca.bloqueioMin) : 15;
     out.drive.clientId = /^[A-Za-z0-9._-]{1,200}$/.test(out.drive.clientId.trim()) ? out.drive.clientId.trim() : '';
     const quadro = Array.isArray(objeto({ q: objeto(c).quadro }).q) ? objeto(c).quadro : [];
     const vistos = new Set();

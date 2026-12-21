@@ -6,6 +6,8 @@
   <title>Gerador de Atas · Luzes do Cruzeiro nº 29</title>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
+  <style id="anti-moldura">html { display: none !important; }</style>
+  <script src="js/antimoldura.js?v=11fc5d9ad7"></script>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1b2468">
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -17,9 +19,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=688ce633fe">
+  <link rel="stylesheet" href="css/app.css?v=c90fe6b123">
 </head>
 <body>
+<div class="tela-cofre" id="tela-cofre" hidden>
+  <form class="cofre-caixa" id="cofre-form" autocomplete="on">
+    <img src="assets/logo-120.png" alt="" class="cofre-selo">
+    <h1>Gerador de Atas</h1>
+    <p>Sistema protegido por senha.</p>
+    <input type="text" name="username" value="gerador-de-atas" autocomplete="username" hidden>
+    <label>Senha do sistema
+      <input type="password" id="cofre-senha" autocomplete="current-password" required>
+    </label>
+    <p class="cofre-erro" id="cofre-erro" role="alert"></p>
+    <button class="btn primario" id="cofre-entrar" type="submit">Entrar</button>
+    <button class="link" id="cofre-esqueci" type="button">Esqueci a senha</button>
+  </form>
+</div>
 <div id="app">
   <div class="aviso-versao" id="aviso-versao" role="status" hidden>
     <span>✦ Nova versão do sistema disponível.</span>
@@ -36,6 +52,7 @@
     </div>
     <nav class="acoes-topo">
       <button class="btn fantasma" id="btn-instalar" hidden title="Instalar como aplicativo neste aparelho">⤓ Instalar app</button>
+      <button class="btn fantasma" id="btn-trancar" hidden title="Trancar o sistema agora (pede a senha para abrir de novo)">🔒 Trancar</button>
       <button class="btn fantasma" id="btn-nova">+ Nova ata</button>
       <button class="btn fantasma" id="btn-drive" title="Salvar e abrir as atas no seu Google Drive"><span class="ponto-drive"></span><span id="txt-drive">Google Drive</span></button>
       <button class="btn fantasma" id="btn-historico">Histórico</button>
@@ -307,6 +324,23 @@
   <form method="dialog">
     <header><h2>Configurações</h2><button class="x" value="cancel" aria-label="Fechar">×</button></header>
     <div class="dlg-corpo">
+      <h3>Senha do sistema</h3>
+      <p class="senha-status" id="senha-status"></p>
+      <div class="linha-acoes">
+        <button type="button" class="btn primario pequeno" id="btn-senha-criar">Criar senha</button>
+        <button type="button" class="btn fantasma pequeno" id="btn-senha-trocar" hidden>Trocar senha</button>
+        <button type="button" class="btn fantasma pequeno" id="btn-senha-remover" hidden>Remover senha</button>
+      </div>
+      <label id="bloqueio-linha" hidden>Trancar sozinho depois de
+        <select data-c="seguranca.bloqueioMin">
+          <option value="5">5 minutos sem uso</option>
+          <option value="15">15 minutos sem uso</option>
+          <option value="30">30 minutos sem uso</option>
+          <option value="60">1 hora sem uso</option>
+          <option value="0">Nunca (só pelo botão 🔒 Trancar)</option>
+        </select>
+      </label>
+
       <h3>Inteligência artificial (Google Gemini)</h3>
       <p class="dica">Crie uma chave gratuita em <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>. A chave fica guardada só neste navegador.</p>
       <div class="grade g2">
@@ -402,6 +436,24 @@
   </form>
 </dialog>
 
+<!-- Senha -->
+<dialog id="dlg-senha" class="dialogo pequeno">
+  <form method="dialog">
+    <header><h2 id="senha-titulo">Senha</h2><button class="x" value="cancel" aria-label="Fechar">×</button></header>
+    <div class="dlg-corpo">
+      <p class="dica" id="senha-texto"></p>
+      <label id="senha-rotulo-atual">Senha <input type="password" id="senha-atual" autocomplete="current-password"></label>
+      <div id="senha-novas">
+        <label>Senha nova <small>(mínimo 8 caracteres; uma frase curta é mais forte e mais fácil de lembrar)</small>
+          <input type="password" id="senha-nova" autocomplete="new-password"></label>
+        <label>Repita a senha nova <input type="password" id="senha-confirma" autocomplete="new-password"></label>
+      </div>
+      <p class="cofre-erro" id="senha-erro" role="alert"></p>
+    </div>
+    <footer><button class="btn fantasma" id="senha-cancelar">Cancelar</button><button class="btn primario" id="senha-ok">Confirmar</button></footer>
+  </form>
+</dialog>
+
 <!-- Refazer uma seção com IA -->
 <dialog id="dlg-reescrever" class="dialogo pequeno">
   <form method="dialog">
@@ -470,31 +522,33 @@
 <div class="toast" id="toast" role="status"></div>
 <div id="area-impressao" aria-hidden="true"></div>
 
-<script src="js/versao.js?v=20e7258ae5"></script>
+<script src="js/versao.js?v=884400bacb"></script>
+<script src="js/cofre.js?v=d16ae8adea"></script>
 <script src="lib/docx.iife.js?v=436e003b7f"></script>
 <script src="js/extenso.js?v=438d9c297d"></script>
-<script src="js/ata.js?v=e380279411"></script>
+<script src="js/ata.js?v=cf9cae2678"></script>
 <script src="lib/ffmpeg/ffmpeg.js?v=ad4cfe9575"></script>
 <script src="js/conversor.js?v=339f52d4f4"></script>
 <script src="js/ia.js?v=d4f29559aa"></script>
 <script src="js/export.js?v=5fe1e23c53"></script>
 <script src="js/drive.js?v=6933ed8176"></script>
-<script src="js/app/nucleo.js?v=147a7f83c8"></script>
+<script src="js/app/nucleo.js?v=e421ab932e"></script>
 <script src="js/app/formulario.js?v=a79038bea1"></script>
 <script src="js/app/previa.js?v=a97290bee6"></script>
 <script src="js/app/sessao.js?v=aba265ca70"></script>
 <script src="js/app/drive-ui.js?v=c614ea25a9"></script>
 <script src="js/app/historico.js?v=1e2f01217e"></script>
-<script src="js/app/config-ui.js?v=c45eae7122"></script>
+<script src="js/app/config-ui.js?v=3c1a42df3a"></script>
 <script src="js/app/ia-ui.js?v=1e8c15f647"></script>
 <script src="js/app/pdfs-ui.js?v=c0bd7d8bfe"></script>
-<script src="js/app/gravacao.js?v=c73ad6a896"></script>
+<script src="js/app/gravacao.js?v=ea05047b02"></script>
 <script src="js/app/exportar-ui.js?v=b57887b8c1"></script>
 <script src="js/app/quadro.js?v=f4da59d769"></script>
 <script src="js/app/desfazer.js?v=505388fd34"></script>
 <script src="js/app/reescrever.js?v=874ba65a47"></script>
 <script src="js/app/livro.js?v=555d0f6367"></script>
 <script src="js/app/atualizacao.js?v=2ac6056b2d"></script>
-<script src="js/app/main.js?v=5dc5180cc2"></script>
+<script src="js/app/seguranca.js?v=fced24c1ef"></script>
+<script src="js/app/main.js?v=9aa5d6fedb"></script>
 </body>
 </html>
